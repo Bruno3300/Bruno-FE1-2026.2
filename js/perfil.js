@@ -3,7 +3,8 @@ import {
     atualizarCliente,
     removerCliente,
     removerDados,
-    salvarDados
+    salvarDados,
+    carregarPedidos
 } from './storage.js';
 
 import {
@@ -140,4 +141,221 @@ if (cliente) {
             sair('conta-removida');
         }
     });
+
+
+
+    // Histórico de pedidos do cliente
+    const listaPedidos = document.getElementById('lista-pedidos');
+
+    function formatarValor(valor) {
+        return Number(valor || 0).toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL'
+        });
+    }
+
+    function adicionarDetalhe(container, titulo, valor) {
+        const paragrafo = document.createElement('p');
+        const rotulo = document.createElement('strong');
+
+        rotulo.textContent = titulo + ': ';
+        paragrafo.appendChild(rotulo);
+        paragrafo.appendChild(document.createTextNode(valor || 'Não informado'));
+
+        container.appendChild(paragrafo);
+    }
+
+    function carregarHistoricoPedidos() {
+        const pedidos = carregarPedidos();
+
+        const pedidosCliente = pedidos.filter(
+            pedido => pedido.cliente && pedido.cliente.id === cliente.id
+        );
+
+        listaPedidos.innerHTML = '';
+
+        if (pedidosCliente.length === 0) {
+            const mensagem = document.createElement('p');
+            mensagem.classList.add('pedidos-vazio');
+            mensagem.textContent = 'Você ainda não realizou nenhuma compra.';
+
+            listaPedidos.appendChild(mensagem);
+            return;
+        }
+
+        // Mostrar os pedidos mais recentes primeiro
+        pedidosCliente.reverse().forEach(pedido => {
+            const data = new Date(pedido.dataHora);
+
+            const dataFormatada = data.toLocaleDateString('pt-BR');
+            const horaFormatada = data.toLocaleTimeString('pt-BR', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            const quantidadeItens = pedido.itens.reduce(
+                (total, item) => total + item.quantidade,
+                0
+            );
+
+            // Cartão do pedido
+            const cartao = document.createElement('article');
+            cartao.classList.add('pedido-card');
+
+            const detalhes = document.createElement('details');
+            detalhes.classList.add('pedido-detalhes');
+
+            // Cabeçalho expansível
+            const resumo = document.createElement('summary');
+            resumo.classList.add('pedido-resumo');
+
+            const identificacao = document.createElement('span');
+            identificacao.classList.add('pedido-identificacao');
+            identificacao.textContent = pedido.id;
+
+            const dataResumo = document.createElement('span');
+            dataResumo.classList.add('pedido-data');
+            dataResumo.textContent = dataFormatada;
+
+            const totalResumo = document.createElement('span');
+            totalResumo.classList.add('pedido-total');
+            totalResumo.textContent = formatarValor(pedido.total);
+
+            const statusResumo = document.createElement('span');
+            statusResumo.classList.add('pedido-status');
+            statusResumo.textContent = pedido.status;
+
+            resumo.append(
+                identificacao,
+                dataResumo,
+                totalResumo,
+                statusResumo
+            );
+
+            // Conteúdo dos detalhes
+            const conteudo = document.createElement('div');
+            conteudo.classList.add('pedido-conteudo');
+
+            // Produtos
+            const secaoProdutos = document.createElement('section');
+            secaoProdutos.classList.add('pedido-secao');
+
+            const tituloProdutos = document.createElement('h3');
+            tituloProdutos.textContent = 'Produtos';
+
+            const listaProdutos = document.createElement('ul');
+            listaProdutos.classList.add('pedido-produtos');
+
+            pedido.itens.forEach(item => {
+                const produto = document.createElement('li');
+
+                const nome = document.createElement('span');
+                nome.textContent = `${item.nome} (${item.quantidade}x)`;
+
+                const preco = document.createElement('strong');
+                preco.textContent = formatarValor(
+                    item.precoUnitario * item.quantidade
+                );
+
+                produto.append(nome, preco);
+                listaProdutos.appendChild(produto);
+            });
+
+            secaoProdutos.append(tituloProdutos, listaProdutos);
+
+            // Resumo financeiro
+            const secaoValores = document.createElement('section');
+            secaoValores.classList.add('pedido-secao');
+
+            const tituloValores = document.createElement('h3');
+            tituloValores.textContent = 'Resumo da compra';
+
+            secaoValores.appendChild(tituloValores);
+
+            adicionarDetalhe(secaoValores, 'Quantidade de itens', quantidadeItens);
+            adicionarDetalhe(secaoValores, 'Subtotal', formatarValor(pedido.subtotal));
+            adicionarDetalhe(secaoValores, 'Desconto', formatarValor(pedido.desconto));
+            adicionarDetalhe(secaoValores, 'Frete', formatarValor(pedido.frete));
+            adicionarDetalhe(secaoValores, 'Total', formatarValor(pedido.total));
+
+            // Pagamento
+            const secaoPagamento = document.createElement('section');
+            secaoPagamento.classList.add('pedido-secao');
+
+            const tituloPagamento = document.createElement('h3');
+            tituloPagamento.textContent = 'Pagamento';
+
+            secaoPagamento.appendChild(tituloPagamento);
+
+            const formasPagamento = {
+                pix: 'Pix',
+                cartao: 'Cartão de crédito',
+                boleto: 'Boleto'
+            };
+
+            adicionarDetalhe(
+                secaoPagamento,
+                'Forma de pagamento',
+                formasPagamento[pedido.formaPagamento] || pedido.formaPagamento
+            );
+
+            adicionarDetalhe(secaoPagamento, 'Status', pedido.status);
+
+            // Endereço
+            if (pedido.endereco) {
+                const secaoEndereco = document.createElement('section');
+                secaoEndereco.classList.add('pedido-secao');
+
+                const tituloEndereco = document.createElement('h3');
+                tituloEndereco.textContent = 'Entrega';
+
+                secaoEndereco.appendChild(tituloEndereco);
+
+                const endereco = pedido.endereco;
+
+                const enderecoCompleto = [
+                    endereco.rua,
+                    endereco.numero,
+                    endereco.complemento,
+                    endereco.bairro,
+                    endereco.cidade,
+                    endereco.estado
+                ].filter(Boolean).join(', ');
+
+                adicionarDetalhe(
+                    secaoEndereco,
+                    'Endereço',
+                    enderecoCompleto
+                );
+
+                conteudo.appendChild(secaoEndereco);
+            }
+
+            // Data e horário
+            const secaoData = document.createElement('section');
+            secaoData.classList.add('pedido-secao');
+
+            const tituloData = document.createElement('h3');
+            tituloData.textContent = 'Data do pedido';
+
+            secaoData.appendChild(tituloData);
+
+            adicionarDetalhe(secaoData, 'Data', dataFormatada);
+            adicionarDetalhe(secaoData, 'Horário', horaFormatada);
+
+            conteudo.append(
+                secaoProdutos,
+                secaoValores,
+                secaoPagamento,
+                secaoData
+            );
+
+            detalhes.append(resumo, conteudo);
+            cartao.appendChild(detalhes);
+            listaPedidos.appendChild(cartao);
+        });
+    }
+
+    carregarHistoricoPedidos();
+
 }

@@ -281,3 +281,19 @@ textarea {
         flex-wrap: wrap;
     }
 }
+
+@media (max-width: 650px) {
+    .pedido-detalhes summary {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .pedido-conteudo {
+        grid-template-columns: 1fr;
+    }
+
+    .pedido-produtos li {
+        flex-direction: column;
+        gap: 4px;
+    }
+}

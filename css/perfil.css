@@ -88,3 +88,110 @@ input:read-only {
     border-color: var(--cor-superficie-escuro);
     cursor: not-allowed;
 }
+
+
+/* Histórico de pedidos */
+
+#pedidos {
+    margin: 40px auto;
+}
+
+#pedidos h2 {
+    margin-bottom: 20px;
+}
+
+#lista-pedidos {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.pedidos-vazio {
+    padding: 25px;
+    text-align: center;
+    background-color: #f5f5f5;
+    border-radius: 8px;
+    color: #666;
+}
+
+.pedido-card {
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: #fff;
+}
+
+.pedido-detalhes summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    align-items: center;
+    gap: 15px;
+    padding: 20px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.pedido-detalhes summary::-webkit-details-marker {
+    display: none;
+}
+
+.pedido-detalhes summary::after {
+    content: '+';
+    font-size: 22px;
+    font-weight: bold;
+    color: #8b3fd1;
+}
+
+.pedido-detalhes[open] summary::after {
+    content: '−';
+}
+
+.pedido-identificacao {
+    font-weight: bold;
+}
+
+.pedido-data {
+    color: #666;
+}
+
+.pedido-total {
+    font-weight: bold;
+}
+
+.pedido-status {
+    padding: 6px 10px;
+    border-radius: 20px;
+    background-color: #eee;
+    font-size: 13px;
+    text-align: center;
+}
+
+.pedido-conteudo {
+    padding: 20px;
+    border-top: 1px solid #ddd;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
+}
+
+.pedido-secao h3 {
+    margin-bottom: 12px;
+    font-size: 16px;
+}
+
+.pedido-secao p {
+    margin: 8px 0;
+    color: #555;
+}
+
+.pedido-produtos {
+    padding-left: 20px;
+}
+
+.pedido-produtos li {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+}
