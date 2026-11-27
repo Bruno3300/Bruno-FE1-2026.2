@@ -1,8 +1,9 @@
 import { produtos } from '../data/produtos.js';
 import { mostrarToast } from './ui.js';
-import { carregarCarrinho, salvarCarrinho, removerCarrinho } from './storage.js';
+import { carregarCarrinho, salvarCarrinho, removerCarrinho, obterEstoqueProduto } from './storage.js';
 import { obterClienteLogado } from './sessao.js';
 import { formatarCep, formatarMoeda, valiadarCep } from './utils.js';
+
 
 
 // Elementos do HTML
@@ -180,7 +181,15 @@ function salvarCarrinhoAtual(carrinho) {
 }
 
 function buscarProduto(id) {
-    return produtos.find(produto => produto.id === id) || null;
+    const produto = produtos.find(
+        produto => produto.id === id
+    );
+
+    if (produto) {
+        produto.estoque = obterEstoqueProduto(produto);
+    }
+
+    return produto || null;
 }
 
 

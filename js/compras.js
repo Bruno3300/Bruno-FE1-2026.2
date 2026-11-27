@@ -1,8 +1,10 @@
 
 import { exigirLogin } from './sessao.js';
-import { carregarCarrinho, salvarPedido } from './storage.js';
+import { carregarCarrinho, salvarPedido, validarEbaixarEstoque } from './storage.js';
 import { obterResumoPedido, reiniciarPedido } from './carrinho.js';
 import { exibirErros } from './ui.js';
+import { produtos } from '../data/produtos.js';
+import { mostrarToast } from './ui.js';
 
 import {
     formatarCartao,
@@ -291,6 +293,24 @@ if (botaoConfirmar) {
             return;
         }
 
+        const resultadoEstoque = validarEbaixarEstoque(
+            resumo.itens,
+            produtos
+        );
+
+        if (!resultadoEstoque.sucesso) {
+            const mensagens = resultadoEstoque.indisponiveis.map(item => {
+                return `${item.nome}: disponíveis ${item.disponivel}, solicitados ${item.solicitado}.`;
+            });
+
+            mostrarToast(
+                'Não foi possível finalizar a compra. ' + mensagens.join(' '),
+                'info'
+            );
+
+            return;
+        }
+
         const forma = campoForma.value;
 
         const pedido = {
@@ -330,6 +350,8 @@ if (botaoConfirmar) {
 
         // Salvar pedido e receber o ID automático
         const pedidoSalvo = salvarPedido(pedido);
+
+        window.dispatchEvent(new Event('estoque-atualizado'));
 
         // Limpar carrinho
         reiniciarPedido(cliente.id);

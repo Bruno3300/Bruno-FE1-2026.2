@@ -1,5 +1,6 @@
 import { produtos } from '../data/produtos.js';
 import { formatarMoeda } from './utils.js';
+import { obterEstoqueProduto } from './storage.js';
 
 
 // Elementos do catálogo
@@ -43,11 +44,19 @@ function nomeCategoria(produto) {
     return categorias[produto.categoria] || produto.categoria;
 }
 
+function atualizarEstoqueProdutos() {
+    produtos.forEach(produto => {
+        produto.estoque = obterEstoqueProduto(produto);
+    });
+}
+
 let produtoSelecionado = null;
 
 
 // Exibir produtos na página
 function renderizarProdutos(listaProdutos) {
+    atualizarEstoqueProdutos();
+
     gradeProdutos.innerHTML = '';
 
     if (listaProdutos.length === 0) {
@@ -103,6 +112,8 @@ function definirQuantidade(valor) {
 
 // Modal: abrir detalhes do produto
 function abrirDetalhesProduto(produto) {
+    atualizarEstoqueProdutos();
+
     produtoSelecionado = produto;
 
     detalheImagem.src = produto.imagem;
@@ -207,3 +218,7 @@ if (formularioFiltros) {
 
 // Exibir catálogo inicial
 renderizarProdutos(produtos);
+
+window.addEventListener('estoque-atualizado', function () {
+    aplicarFiltros();
+});

@@ -41,6 +41,8 @@
         <section id="clientes">
             <h2>Clientes cadastrados</h2>
 
+            <p id="total-clientes">Total de clientes: 0</p>
+
             <form method="get">
                 <p>Buscar Clientes</p>
 
@@ -66,51 +68,44 @@
                 <table>
                     <thead>
                         <tr>
-                            <th scope="col">ID</th>
-                            <th scope="col">Nome</th>
-                            <th scope="col">E-mail</th>
-                            <th scope="col">CPF</th>
+                            <th scope="col">
+                                <button type="button" class="ordenar-cliente" data-coluna="id">
+                                    ID
+                                </button>
+                            </th>
+                            <th scope="col">
+                                <button type="button" class="ordenar-cliente" data-coluna="nome">
+                                    Nome
+                                </button>
+                            </th>
+                            <th scope="col">
+                                <button type="button" class="ordenar-cliente" data-coluna="email">
+                                    E-mail
+                                </button>
+                            </th>
+                            <th scope="col">
+                                <button type="button" class="ordenar-cliente" data-coluna="cpf">
+                                    CPF
+                                </button>
+                            </th>
                         </tr>
                     </thead>
 
-                    <tbody>
-                        <tr>
-                            <th scope="row">C001</th>
-                            <td>Bruno Santana</td>
-                            <td>brunosf2007@gmail.com</td>
-                            <td>000.000.000-00</td>
-                        </tr>
-
-                        <tr>
-                            <th scope="row">C002</th>
-                            <td>Adriano Henriques</td>
-                            <td>Adriano@gmail.com</td>
-                            <td>111.111.111-11</td>
-                        </tr>
-
-                        <tr>
-                            <th scope="row">C003</th>
-                            <td>Amanda Lemos</td>
-                            <td>amandalemos@gmail.com</td>
-                            <td>222.222.222-22</td>
-                        </tr>
-
-                        <tr>
-                            <th scope="row">C004</th>
-                            <td>Thiago Nunes</td>
-                            <td>thiagonunes@hotmail.com</td>
-                            <td>333.333.333-33</td>
-                        </tr>
-
-                        <tr>
-                            <th scope="row">C005</th>
-                            <td>Letícia Prado</td>
-                            <td>leticiaprado@gmail.com</td>
-                            <td>444.444.444-44</td>
-                        </tr>
+                    <tbody id="lista-clientes">
                     </tbody>
                 </table>
+            </div>
 
+            <div id="paginacao-clientes" class="paginacao">
+                <button type="button" id="pagina-anterior" class="botao">
+                    Anterior
+                </button>
+
+                <span id="pagina-atual">Página 1 de 1</span>
+
+                <button type="button" id="pagina-proxima" class="botao">
+                    Próxima
+                </button>
             </div>
 
         </section>

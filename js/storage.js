@@ -118,3 +118,77 @@ export function salvarPedido(pedido) {
 
     return pedido;
 }
+
+
+// Estoque dos produtos
+export function obterEstoqueProduto(produto) {
+    const estoques = lerDados('estoqueProdutos', {});
+
+    if (estoques[produto.id] !== undefined) {
+        return Number(estoques[produto.id]);
+    }
+
+    return produto.estoque;
+}
+
+
+// Validar e dar baixa no estoque
+export function validarEbaixarEstoque(itens, produtos) {
+    const estoques = lerDados('estoqueProdutos', {});
+    const indisponiveis = [];
+
+    // Primeiro, verificar todos os produtos
+    itens.forEach(item => {
+        const produto = produtos.find(
+            produto => produto.id === item.produtoId
+        );
+
+        let estoqueAtual = 0;
+
+        if (produto) {
+            estoqueAtual = obterEstoqueProduto(produto);
+        }
+
+        if (
+            !produto ||
+            item.quantidade <= 0 ||
+            item.quantidade > estoqueAtual
+        ) {
+            indisponiveis.push({
+                nome: produto ? produto.nome : item.nome,
+                disponivel: estoqueAtual,
+                solicitado: item.quantidade
+            });
+        }
+    });
+
+    // Se faltar algum produto, não descontar nenhum
+    if (indisponiveis.length > 0) {
+        return {
+            sucesso: false,
+            indisponiveis
+        };
+    }
+
+    // Se todos estiverem disponíveis, dar baixa
+    itens.forEach(item => {
+        const produto = produtos.find(
+            produto => produto.id === item.produtoId
+        );
+
+        const estoqueAtual = obterEstoqueProduto(produto);
+        const novoEstoque = estoqueAtual - item.quantidade;
+
+        estoques[produto.id] = novoEstoque;
+
+        // Atualizar também o objeto do produto em memória
+        produto.estoque = novoEstoque;
+    });
+
+    salvarDados('estoqueProdutos', estoques);
+
+    return {
+        sucesso: true,
+        indisponiveis: []
+    };
+}
