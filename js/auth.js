@@ -96,6 +96,13 @@ formLogin.addEventListener('submit', async function (event) {
         return;
     }
 
+    // Cliente bloqueado pelo administrador
+    if (cliente.bloqueado) {
+        erroLogin.textContent =
+            'Sua conta está bloqueada. Entre em contato com a administração.';
+        return;
+    }
+
     // Login realizado com sucesso
     limparTentativas();
 

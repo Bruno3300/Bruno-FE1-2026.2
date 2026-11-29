@@ -37,13 +37,11 @@
     </header>
 
     <main class="container">
-
         <section id="clientes">
             <h2>Clientes cadastrados</h2>
-
             <p id="total-clientes">Total de clientes: 0</p>
 
-            <form method="get">
+            <form method="get" class="nao-imprimir">
                 <p>Buscar Clientes</p>
 
                 <div class="campo">
@@ -68,46 +66,22 @@
                 <table>
                     <thead>
                         <tr>
-                            <th scope="col">
-                                <button type="button" class="ordenar-cliente" data-coluna="id">
-                                    ID
-                                </button>
-                            </th>
-                            <th scope="col">
-                                <button type="button" class="ordenar-cliente" data-coluna="nome">
-                                    Nome
-                                </button>
-                            </th>
-                            <th scope="col">
-                                <button type="button" class="ordenar-cliente" data-coluna="email">
-                                    E-mail
-                                </button>
-                            </th>
-                            <th scope="col">
-                                <button type="button" class="ordenar-cliente" data-coluna="cpf">
-                                    CPF
-                                </button>
-                            </th>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>E-mail</th>
+                            <th>CPF</th>
+                            <th>Acesso</th>
                         </tr>
                     </thead>
-
-                    <tbody id="lista-clientes">
-                    </tbody>
+                    <tbody id="lista-clientes"></tbody>
                 </table>
             </div>
 
-            <div id="paginacao-clientes" class="paginacao">
-                <button type="button" id="pagina-anterior" class="botao">
-                    Anterior
-                </button>
-
+            <div id="paginacao-clientes" class="paginacao nao-imprimir">
+                <button type="button" id="pagina-anterior" class="botao">Anterior</button>
                 <span id="pagina-atual">Página 1 de 1</span>
-
-                <button type="button" id="pagina-proxima" class="botao">
-                    Próxima
-                </button>
+                <button type="button" id="pagina-proxima" class="botao">Próxima</button>
             </div>
-
         </section>
 
         <section id="compras">
@@ -145,16 +119,42 @@
                             <th scope="col">Qtd.</th>
                             <th scope="col">Valor total</th>
                             <th scope="col">Data</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Ações</th>
                         </tr>
                     </thead>
-
-                    <tbody id="lista-compras">
-                    </tbody>
+                    <tbody id="lista-compras"></tbody>
                 </table>
             </div>
-
         </section>
     </main>
+
+    <dialog id="modal-compra" aria-labelledby="titulo-modal-compra">
+        <div class="modal-compra-cabecalho">
+            <h2 id="titulo-modal-compra">Detalhes da compra</h2>
+            <button type="button" id="fechar-modal-compra" class="botao" aria-label="Fechar">Fechar</button>
+        </div>
+
+        <div id="detalhes-compra" class="modal-compra-conteudo"></div>
+
+        <div class="modal-compra-acoes nao-imprimir">
+            <div class="campo">
+                <label for="status-compra">Status da compra</label>
+                <select id="status-compra">
+                    <option value="Aguardando pagamento">Aguardando pagamento</option>
+                    <option value="Pago">Pago</option>
+                    <option value="Enviado">Enviado</option>
+                    <option value="Entregue">Entregue</option>
+                    <option value="Cancelado">Cancelado</option>
+                </select>
+            </div>
+
+            <p id="mensagem-modal" role="status"></p>
+            <button type="button" id="salvar-status-compra" class="botao botao-vermelho">
+                Salvar status
+            </button>
+        </div>
+    </dialog>
 
     <footer class="admin-rodape">
         <div class="container admin-rodape-interno">
@@ -164,5 +164,6 @@
     </footer>
 
     <div id="toast" class="toast"></div>
-
 </body>
+
+</html>

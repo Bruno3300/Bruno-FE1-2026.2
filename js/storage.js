@@ -1,7 +1,7 @@
+// FUNÇÕES GERAIS DE ARMAZENAMENTO
 
 export function lerDados(chave, valorPadrao = null) {
     const dados = localStorage.getItem(chave);
-
     return dados === null ? valorPadrao : JSON.parse(dados);
 }
 
@@ -14,16 +14,15 @@ export function removerDados(chave) {
 }
 
 
-// Clientes
+// CLIENTES
+
 export function carregarClientes() {
     return lerDados('clientes', []);
 }
 
 export function salvarClientes(cliente) {
     const clientes = carregarClientes();
-
     clientes.push(cliente);
-
     salvarDados('clientes', clientes);
 }
 
@@ -43,7 +42,6 @@ export function atualizarCliente(clienteAtualizado) {
     }
 
     clientes[indice] = clienteAtualizado;
-
     salvarDados('clientes', clientes);
 
     return true;
@@ -52,7 +50,9 @@ export function atualizarCliente(clienteAtualizado) {
 export function removerCliente(id) {
     const clientes = carregarClientes();
 
-    const novosClientes = clientes.filter(cliente => cliente.id !== id);
+    const novosClientes = clientes.filter(
+        cliente => cliente.id !== id
+    );
 
     if (novosClientes.length === clientes.length) {
         return false;
@@ -64,7 +64,8 @@ export function removerCliente(id) {
 }
 
 
-// Carrinhos
+// CARRINHOS
+
 export function carregarCarrinho(id = 'visitante') {
     return lerDados('carrinhos', {})[id] || [];
 }
@@ -86,7 +87,8 @@ export function removerCarrinho(id = 'visitante') {
 }
 
 
-// Pedidos
+// PEDIDOS
+
 export function carregarPedidos() {
     return lerDados('pedidos', []);
 }
@@ -97,9 +99,14 @@ export function gerarIdPedido() {
     let maiorNumero = 0;
 
     pedidos.forEach(pedido => {
-        const numero = Number(pedido.id.replace('CP', ''));
+        const numero = Number(
+            String(pedido.id || '').replace('CP', '')
+        );
 
-        if (pedido.id.startsWith('CP') && numero > maiorNumero) {
+        if (
+            String(pedido.id || '').startsWith('CP') &&
+            numero > maiorNumero
+        ) {
             maiorNumero = numero;
         }
     });
@@ -120,7 +127,127 @@ export function salvarPedido(pedido) {
 }
 
 
-// Estoque dos produtos
+// ATUALIZAR STATUS DE UM PEDIDO
+// Ao cancelar, devolve os produtos ao estoque uma única vez.
+
+export function atualizarStatusPedido(id, novoStatus, produtos) {
+    const statusPermitidos = [
+        'Aguardando pagamento',
+        'Pago',
+        'Enviado',
+        'Entregue',
+        'Cancelado'
+    ];
+
+    if (!statusPermitidos.includes(novoStatus)) {
+        return {
+            sucesso: false,
+            mensagem: 'Status inválido.'
+        };
+    }
+
+    const pedidos = carregarPedidos();
+
+    const pedido = pedidos.find(item => item.id === id);
+
+    if (!pedido) {
+        return {
+            sucesso: false,
+            mensagem: 'Compra não encontrada.'
+        };
+    }
+
+    // Impede reativar uma compra cancelada.
+    if (
+        pedido.status === 'Cancelado' &&
+        novoStatus !== 'Cancelado'
+    ) {
+        return {
+            sucesso: false,
+            mensagem: 'Uma compra cancelada não pode ser reativada.'
+        };
+    }
+
+    // Devolve os produtos ao estoque quando a compra é cancelada.
+    if (
+        novoStatus === 'Cancelado' &&
+        pedido.status !== 'Cancelado'
+    ) {
+        const estoques = lerDados('estoqueProdutos', {});
+        const devolucoes = {};
+
+        // Primeiro, valida todos os itens.
+        // Assim, nenhum estoque é alterado parcialmente.
+        for (const item of pedido.itens || []) {
+            const idProduto = item.id || item.produtoId;
+
+            const produto = produtos.find(
+                produto => produto.id === idProduto
+            );
+
+            const quantidade = Number(item.quantidade);
+
+            if (
+                !produto ||
+                !Number.isInteger(quantidade) ||
+                quantidade <= 0
+            ) {
+                return {
+                    sucesso: false,
+                    mensagem: `Não foi possível identificar corretamente o produto ${item.nome || idProduto}. O estoque não foi alterado.`
+                };
+            }
+
+            devolucoes[idProduto] =
+                (devolucoes[idProduto] || 0) + quantidade;
+        }
+
+        // Calcula os novos estoques.
+        const novosEstoques = {};
+
+        Object.keys(devolucoes).forEach(idProduto => {
+            const produto = produtos.find(
+                item => item.id === idProduto
+            );
+
+            const estoqueAtual = estoques[idProduto] !== undefined
+                ? Number(estoques[idProduto])
+                : Number(produto.estoque);
+
+            novosEstoques[idProduto] =
+                estoqueAtual + devolucoes[idProduto];
+        });
+
+        // Atualiza os estoques.
+        Object.keys(novosEstoques).forEach(idProduto => {
+            estoques[idProduto] = novosEstoques[idProduto];
+
+            const produto = produtos.find(
+                item => item.id === idProduto
+            );
+
+            produto.estoque = novosEstoques[idProduto];
+        });
+
+        salvarDados('estoqueProdutos', estoques);
+
+        // Marca que os itens já foram devolvidos.
+        pedido.estoqueDevolvido = true;
+    }
+
+    pedido.status = novoStatus;
+
+    salvarDados('pedidos', pedidos);
+
+    return {
+        sucesso: true,
+        pedido
+    };
+}
+
+
+// ESTOQUE DOS PRODUTOS
+
 export function obterEstoqueProduto(produto) {
     const estoques = lerDados('estoqueProdutos', {});
 
@@ -132,12 +259,14 @@ export function obterEstoqueProduto(produto) {
 }
 
 
-// Validar e dar baixa no estoque
+// VALIDAR E DAR BAIXA NO ESTOQUE
+
 export function validarEbaixarEstoque(itens, produtos) {
     const estoques = lerDados('estoqueProdutos', {});
+
     const indisponiveis = [];
 
-    // Primeiro, verificar todos os produtos
+    // Verifica se todos os produtos possuem estoque suficiente.
     itens.forEach(item => {
         const produto = produtos.find(
             produto => produto.id === item.produtoId
@@ -151,8 +280,9 @@ export function validarEbaixarEstoque(itens, produtos) {
 
         if (
             !produto ||
-            item.quantidade <= 0 ||
-            item.quantidade > estoqueAtual
+            !Number.isInteger(Number(item.quantidade)) ||
+            Number(item.quantidade) <= 0 ||
+            Number(item.quantidade) > estoqueAtual
         ) {
             indisponiveis.push({
                 nome: produto ? produto.nome : item.nome,
@@ -162,7 +292,7 @@ export function validarEbaixarEstoque(itens, produtos) {
         }
     });
 
-    // Se faltar algum produto, não descontar nenhum
+    // Se algum produto estiver indisponível, não altera o estoque.
     if (indisponiveis.length > 0) {
         return {
             sucesso: false,
@@ -170,18 +300,18 @@ export function validarEbaixarEstoque(itens, produtos) {
         };
     }
 
-    // Se todos estiverem disponíveis, dar baixa
+    // Todos os produtos estão disponíveis. Realiza a baixa.
     itens.forEach(item => {
         const produto = produtos.find(
             produto => produto.id === item.produtoId
         );
 
         const estoqueAtual = obterEstoqueProduto(produto);
-        const novoEstoque = estoqueAtual - item.quantidade;
+
+        const novoEstoque =
+            estoqueAtual - Number(item.quantidade);
 
         estoques[produto.id] = novoEstoque;
-
-        // Atualizar também o objeto do produto em memória
         produto.estoque = novoEstoque;
     });
 
