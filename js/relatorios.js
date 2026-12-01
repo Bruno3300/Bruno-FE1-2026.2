@@ -478,6 +478,7 @@ salvarStatusCompra.addEventListener('click', function () {
     pedidoSelecionado = resultado.pedido;
     mensagemModal.textContent = 'Status atualizado com sucesso.';
     carregarHistoricoCompras();
+    atualizarIndicadores();
 
     if (novoStatus === 'Cancelado') {
         statusCompra.disabled = true;
@@ -500,7 +501,225 @@ modalCompra.addEventListener('click', function (evento) {
     }
 });
 
+// PAINEL DE INDICADORES
+
+function atualizarIndicadores() {
+    const clientes = carregarClientes();
+
+    const pedidos = carregarPedidos().filter(
+        pedido => pedido.status !== 'Cancelado'
+    );
+
+    const faturamento = pedidos.reduce(
+        (total, pedido) => total + Number(pedido.total || 0),
+        0
+    );
+
+    const ticketMedio = pedidos.length > 0
+        ? faturamento / pedidos.length
+        : 0;
+
+    document.getElementById('indicador-clientes').textContent =
+        clientes.length;
+
+    document.getElementById('indicador-compras').textContent =
+        pedidos.length;
+
+    document.getElementById('indicador-faturamento').textContent =
+        formatarMoeda(faturamento);
+
+    document.getElementById('indicador-ticket').textContent =
+        formatarMoeda(ticketMedio);
+
+    atualizarProdutosMaisVendidos(pedidos);
+    desenharGraficoVendas(pedidos);
+}
+
+
+// CINCO PRODUTOS MAIS VENDIDOS
+
+function atualizarProdutosMaisVendidos(pedidos) {
+    const lista = document.getElementById('produtos-mais-vendidos');
+    const vendas = {};
+
+    pedidos.forEach(pedido => {
+        (pedido.itens || []).forEach(item => {
+            const id = item.id || item.produtoId || item.nome;
+
+            if (!vendas[id]) {
+                vendas[id] = {
+                    nome: item.nome || 'Produto',
+                    quantidade: 0
+                };
+            }
+
+            vendas[id].quantidade += Number(item.quantidade || 0);
+        });
+    });
+
+    const maisVendidos = Object.values(vendas)
+        .sort((a, b) => b.quantidade - a.quantidade)
+        .slice(0, 5);
+
+    lista.innerHTML = '';
+
+    if (maisVendidos.length === 0) {
+        lista.innerHTML = `
+            <tr>
+                <td colspan="3">Nenhuma venda registrada.</td>
+            </tr>
+        `;
+        return;
+    }
+
+    maisVendidos.forEach((produto, indice) => {
+        const linha = document.createElement('tr');
+
+        linha.append(
+            criarCelula(`${indice + 1}º`),
+            criarCelula(produto.nome),
+            criarCelula(String(produto.quantidade))
+        );
+
+        lista.appendChild(linha);
+    });
+}
+
+
+// GRÁFICO DE VENDAS
+
+function desenharGraficoVendas(pedidos) {
+    const canvas = document.getElementById('grafico-vendas');
+    const contexto = canvas.getContext('2d');
+
+    const largura = canvas.clientWidth;
+    const altura = 300;
+    const escala = window.devicePixelRatio || 1;
+
+    canvas.width = largura * escala;
+    canvas.height = altura * escala;
+
+    contexto.setTransform(escala, 0, 0, escala, 0, 0);
+    contexto.clearRect(0, 0, largura, altura);
+
+    const meses = [];
+    const agora = new Date();
+
+    for (let i = 5; i >= 0; i--) {
+        const data = new Date(
+            agora.getFullYear(),
+            agora.getMonth() - i,
+            1
+        );
+
+        meses.push({
+            data,
+            nome: data.toLocaleDateString('pt-BR', {
+                month: 'short'
+            }),
+            valor: 0
+        });
+    }
+
+    pedidos.forEach(pedido => {
+        if (!pedido.dataHora) {
+            return;
+        }
+
+        const dataPedido = new Date(pedido.dataHora);
+
+        if (Number.isNaN(dataPedido.getTime())) {
+            return;
+        }
+
+        const mes = meses.find(item =>
+            item.data.getMonth() === dataPedido.getMonth() &&
+            item.data.getFullYear() === dataPedido.getFullYear()
+        );
+
+        if (mes) {
+            mes.valor += Number(pedido.total || 0);
+        }
+    });
+
+    const maiorValor = Math.max(
+        ...meses.map(mes => mes.valor),
+        1
+    );
+
+    const margemEsquerda = 65;
+    const margemDireita = 15;
+    const margemSuperior = 20;
+    const margemInferior = 45;
+
+    const areaLargura = largura - margemEsquerda - margemDireita;
+    const areaAltura = altura - margemSuperior - margemInferior;
+
+    contexto.font = '12px Arial';
+    contexto.textAlign = 'right';
+    contexto.textBaseline = 'middle';
+
+    // Linhas horizontais e valores.
+    for (let i = 0; i <= 4; i++) {
+        const valor = maiorValor - (maiorValor / 4) * i;
+        const y = margemSuperior + (areaAltura / 4) * i;
+
+        contexto.beginPath();
+        contexto.moveTo(margemEsquerda, y);
+        contexto.lineTo(largura - margemDireita, y);
+        contexto.strokeStyle = '#cccccc';
+        contexto.stroke();
+
+        contexto.fillStyle = '#333333';
+        contexto.fillText(
+            valor.toLocaleString('pt-BR', {
+                notation: 'compact',
+                maximumFractionDigits: 1
+            }),
+            margemEsquerda - 8,
+            y
+        );
+    }
+
+    const larguraColuna = areaLargura / meses.length;
+    const larguraBarra = larguraColuna * 0.5;
+
+    meses.forEach((mes, indice) => {
+        const alturaBarra = (mes.valor / maiorValor) * areaAltura;
+
+        const x = margemEsquerda +
+            indice * larguraColuna +
+            (larguraColuna - larguraBarra) / 2;
+
+        const y = margemSuperior + areaAltura - alturaBarra;
+
+        contexto.fillStyle = '#d01f2a';
+        contexto.fillRect(
+            x,
+            y,
+            larguraBarra,
+            alturaBarra
+        );
+
+        contexto.fillStyle = '#333333';
+        contexto.textAlign = 'center';
+        contexto.textBaseline = 'top';
+
+        contexto.fillText(
+            mes.nome,
+            x + larguraBarra / 2,
+            altura + 5
+        );
+    });
+}
 
 // Inicialização
 carregarRelatorioClientes();
 carregarHistoricoCompras();
+atualizarIndicadores();
+
+window.addEventListener('resize', function () {
+    desenharGraficoVendas(carregarPedidos().filter(
+        pedido => pedido.status !== 'Cancelado'
+    ));
+});

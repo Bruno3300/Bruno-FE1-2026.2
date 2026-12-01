@@ -37,6 +37,54 @@
     </header>
 
     <main class="container">
+        <section id="indicadores">
+            <h2>Painel de indicadores</h2>
+
+            <div class="indicadores-cards">
+                <article class="indicador-card">
+                    <h3>Total de clientes</h3>
+                    <p id="indicador-clientes">0</p>
+                </article>
+
+                <article class="indicador-card">
+                    <h3>Total de compras</h3>
+                    <p id="indicador-compras">0</p>
+                </article>
+
+                <article class="indicador-card">
+                    <h3>Faturamento</h3>
+                    <p id="indicador-faturamento">R$ 0,00</p>
+                </article>
+
+                <article class="indicador-card">
+                    <h3>Ticket médio</h3>
+                    <p id="indicador-ticket">R$ 0,00</p>
+                </article>
+            </div>
+
+            <div class="indicador-grafico">
+                <h3>Vendas nos últimos 6 meses</h3>
+                <canvas id="grafico-vendas" aria-label="Gráfico de faturamento mensal" role="img"></canvas>
+            </div>
+
+            <div class="indicador-produtos">
+                <h3>5 produtos mais vendidos</h3>
+
+                <div class="admin-tabela">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Posição</th>
+                                <th>Produto</th>
+                                <th>Unidades vendidas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="produtos-mais-vendidos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
         <section id="clientes">
             <h2>Clientes cadastrados</h2>
             <p id="total-clientes">Total de clientes: 0</p>
