@@ -4,7 +4,14 @@
         color: var(--cor-tinta);
     }
 
-    form {
+    form,
+    .nao-imprimir,
+    .paginacao,
+    .admin-tabela .botao,
+    #compras th:last-child,
+    #compras td:last-child,
+    #mensagens th:last-child,
+    #mensagens td:last-child {
         display: none;
     }
 
@@ -18,8 +25,10 @@
         color: var(--cor-tinta);
     }
 
+    #indicadores,
     #clientes,
-    #compras {
+    #compras,
+    #mensagens {
         box-shadow: none;
         border: none;
         margin: 1rem 0;

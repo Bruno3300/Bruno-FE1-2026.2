@@ -19,7 +19,8 @@ header {
 
 /*--------*/
 #clientes,
-#compras {
+#compras,
+#mensagens {
     background-color: var(--cor-superficie);
     border: var(--borda);
     border-radius: 8px;
@@ -161,4 +162,15 @@ td ul {
     .indicadores-cards {
         grid-template-columns: 1fr;
     }
+}
+
+/* botões de exportar e coluna de mensagens */
+#exportar-clientes,
+#exportar-compras {
+    align-self: flex-start;
+    margin: 0;
+}
+
+#lista-mensagens td:nth-child(5) {
+    text-align: left;
 }

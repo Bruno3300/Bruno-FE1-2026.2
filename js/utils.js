@@ -141,6 +141,21 @@ export function validarCpf(cpf, clientes) {
 }
 
 
+export function validarMensagem(texto) {
+    const tamanho = texto.trim().length;
+
+    if (tamanho < 10) {
+        return 'A mensagem deve ter pelo menos 10 caracteres.';
+    }
+
+    if (tamanho > 1000) {
+        return 'A mensagem deve ter no máximo 1000 caracteres.';
+    }
+
+    return '';
+}
+
+
 // Cartão de crédito
 export function formatarCartao(numero) {
     return numero
@@ -244,4 +259,43 @@ export function formatarMoeda(valor) {
         style: 'currency',
         currency: 'BRL'
     });
+}
+
+// Exportação CSV
+// Escapa um campo: aspas duplicadas e campo entre aspas se tiver ; " ou quebra de linha.
+// Também neutraliza fórmulas (=, +, -, @) para não executarem no Excel.
+export function escaparCsv(valor) {
+    let texto = String(valor ?? '');
+
+    if (/^[=+\-@]/.test(texto)) {
+        texto = "'" + texto;
+    }
+
+    if (/[";\r\n]/.test(texto)) {
+        texto = '"' + texto.replace(/"/g, '""') + '"';
+    }
+
+    return texto;
+}
+
+// Gera e baixa o CSV (separador ";" para abrir direto no Excel pt-BR; UTF-8 com BOM)
+export function baixarCsv(nomeArquivo, linhas) {
+    const conteudo = linhas
+        .map(linha => linha.map(escaparCsv).join(';'))
+        .join('\r\n');
+
+    const blob = new Blob(['\uFEFF' + conteudo], {
+        type: 'text/csv;charset=utf-8;'
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = nomeArquivo;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    URL.revokeObjectURL(url);
 }

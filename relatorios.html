@@ -31,7 +31,11 @@
             </div>
 
             <div>
-                <p>Emitido em: <time datetime="2026-10-12T11:54">12/10/2026 - 11:54</time></p>
+                <p>Emitido em: <time class="emissao"></time></p>
+                <p>Administrador responsável: <span class="responsavel"></span></p>
+                <button type="button" id="botao-imprimir" class="botao botao-vermelho nao-imprimir">
+                    Imprimir / salvar em PDF
+                </button>
             </div>
         </div>
     </header>
@@ -110,6 +114,8 @@
                 <button type="submit" class="botao botao-vermelho">Buscar</button>
             </form>
 
+            <button type="button" id="exportar-clientes" class="botao nao-imprimir">Exportar clientes (CSV)</button>
+
             <div class="admin-tabela">
                 <table>
                     <thead>
@@ -157,6 +163,8 @@
                 <button type="submit" class="botao botao-vermelho">Buscar</button>
             </form>
 
+            <button type="button" id="exportar-compras" class="botao nao-imprimir">Exportar compras (CSV)</button>
+
             <div class="admin-tabela">
                 <table>
                     <thead>
@@ -172,6 +180,28 @@
                         </tr>
                     </thead>
                     <tbody id="lista-compras"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="mensagens">
+            <h2>Mensagens de contato</h2>
+            <p id="total-mensagens">Total de mensagens: 0</p>
+
+            <div class="admin-tabela">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Data</th>
+                            <th scope="col">Nome</th>
+                            <th scope="col">E-mail</th>
+                            <th scope="col">Mensagem</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lista-mensagens"></tbody>
                 </table>
             </div>
         </section>
@@ -207,7 +237,7 @@
     <footer class="admin-rodape">
         <div class="container admin-rodape-interno">
             <p>MangaBox - Área administrativa</p>
-            <p>Emitido em: <time datetime="2026-10-12T11:54">12/10/2026 - 11:54</time></p>
+            <p>Emitido em: <time class="emissao"></time> | Responsável: <span class="responsavel"></span></p>
         </div>
     </footer>
 

@@ -1,10 +1,15 @@
 import {
+    lerDados,
     carregarClientes,
+    buscarClientePorId,
     atualizarCliente,
     carregarPedidos,
-    atualizarStatusPedido
+    atualizarStatusPedido,
+    carregarMensagens,
+    marcarMensagemLida
 } from './storage.js';
 
+import { baixarCsv } from './utils.js';
 import { produtos } from '../data/produtos.js';
 
 
@@ -36,6 +41,8 @@ let pagina = 1;
 const limitePorPagina = 10;
 
 let ordemCrescente = true;
+
+let imprimindo = false;
 
 
 // CLIENTES
@@ -95,10 +102,9 @@ function atualizarTabelaClientes() {
     }
 
     const inicio = (pagina - 1) * limitePorPagina;
-    const clientesPagina = clientesFiltrados.slice(
-        inicio,
-        inicio + limitePorPagina
-    );
+    const clientesPagina = imprimindo
+        ? clientesFiltrados
+        : clientesFiltrados.slice(inicio, inicio + limitePorPagina);
 
     clientesPagina.forEach(cliente => {
         const linha = document.createElement('tr');
@@ -274,15 +280,65 @@ function criarCelula(texto, tag = 'td') {
     return celula;
 }
 
+function resumirPedido(pedido) {
+    const itens = pedido.itens || [];
+
+    return {
+        cliente: pedido.cliente
+            ? `${pedido.cliente.id} - ${pedido.cliente.nome}`
+            : 'Cliente não identificado',
+        produtos: itens.map(item => item.quantidade > 1
+            ? `${item.nome} (${item.quantidade}x)`
+            : item.nome
+        ).join(', '),
+        quantidade: itens.reduce(
+            (total, item) => total + Number(item.quantidade || 0),
+            0
+        ),
+        data: pedido.dataHora
+            ? new Date(pedido.dataHora).toLocaleDateString('pt-BR')
+            : '—'
+    };
+}
+
+// Compras que atendem à busca atual (usada na tela e no CSV)
+function obterComprasFiltradas() {
+    const termo = document.getElementById('termo-compra').value.trim();
+    const criterio = document.getElementById('criterio-compra').value;
+
+    return carregarPedidos().filter(pedido => {
+        if (!termo) {
+            return true;
+        }
+
+        const resumo = resumirPedido(pedido);
+        const termoNorm = normalizarTexto(termo);
+
+        if (criterio === 'valor') {
+            const valor = Number(pedido.total || 0).toFixed(2).replace('.', ',');
+            return valor.includes(termo.replace(/[R$\s]/g, ''));
+        }
+
+        const campos = {
+            id: pedido.id,
+            cliente: resumo.cliente,
+            data: resumo.data,
+            produto: resumo.produtos
+        };
+
+        return normalizarTexto(campos[criterio]).includes(termoNorm);
+    });
+}
+
 function carregarHistoricoCompras() {
-    const pedidos = carregarPedidos();
+    const pedidos = obterComprasFiltradas();
 
     listaCompras.innerHTML = '';
 
     if (pedidos.length === 0) {
         listaCompras.innerHTML = `
             <tr>
-                <td colspan="8">Nenhuma compra foi realizada.</td>
+                <td colspan="8">Nenhuma compra encontrada.</td>
             </tr>
         `;
         return;
@@ -290,32 +346,15 @@ function carregarHistoricoCompras() {
 
     pedidos.forEach(pedido => {
         const linha = document.createElement('tr');
-        const nomeCliente = pedido.cliente
-            ? `${pedido.cliente.id} - ${pedido.cliente.nome}`
-            : 'Cliente não identificado';
-
-        const produtosPedido = (pedido.itens || []).map(item => {
-            return item.quantidade > 1
-                ? `${item.nome} (${item.quantidade}x)`
-                : item.nome;
-        });
-
-        const quantidadeTotal = (pedido.itens || []).reduce(
-            (total, item) => total + Number(item.quantidade || 0),
-            0
-        );
-
-        const data = pedido.dataHora
-            ? new Date(pedido.dataHora).toLocaleDateString('pt-BR')
-            : '—';
+        const resumo = resumirPedido(pedido);
 
         linha.append(
             criarCelula(pedido.id, 'th'),
-            criarCelula(nomeCliente),
-            criarCelula(produtosPedido.join(', ')),
-            criarCelula(String(quantidadeTotal)),
+            criarCelula(resumo.cliente),
+            criarCelula(resumo.produtos),
+            criarCelula(String(resumo.quantidade)),
             criarCelula(formatarMoeda(pedido.total)),
-            criarCelula(data),
+            criarCelula(resumo.data),
             criarCelula(pedido.status || 'Sem status')
         );
 
@@ -331,6 +370,13 @@ function carregarHistoricoCompras() {
         listaCompras.appendChild(linha);
     });
 }
+
+document.getElementById('busca-compras').addEventListener('submit', function (evento) {
+    evento.preventDefault();
+    carregarHistoricoCompras();
+});
+document.getElementById('termo-compra').addEventListener('input', carregarHistoricoCompras);
+document.getElementById('criterio-compra').addEventListener('change', carregarHistoricoCompras);
 
 function adicionarLinhaDetalhe(tabela, titulo, valor) {
     const linha = document.createElement('tr');
@@ -713,10 +759,156 @@ function desenharGraficoVendas(pedidos) {
     });
 }
 
+// MENSAGENS DE CONTATO
+
+function carregarListaMensagens() {
+    const lista = document.getElementById('lista-mensagens');
+    const mensagens = carregarMensagens().reverse(); // mais recentes primeiro
+    const naoLidas = mensagens.filter(mensagem => !mensagem.lida).length;
+
+    document.getElementById('total-mensagens').textContent =
+        `Total de mensagens: ${mensagens.length} (${naoLidas} não lidas)`;
+
+    lista.innerHTML = '';
+
+    if (mensagens.length === 0) {
+        lista.innerHTML = `
+            <tr>
+                <td colspan="7">Nenhuma mensagem recebida.</td>
+            </tr>
+        `;
+        return;
+    }
+
+    mensagens.forEach(mensagem => {
+        const linha = document.createElement('tr');
+
+        const data = mensagem.dataHora
+            ? new Date(mensagem.dataHora).toLocaleString('pt-BR')
+            : '—';
+
+        const colunaAcoes = document.createElement('td');
+
+        if (!mensagem.lida) {
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'botao';
+            botao.textContent = 'Marcar como lida';
+            botao.addEventListener('click', function () {
+                if (marcarMensagemLida(mensagem.id)) {
+                    carregarListaMensagens();
+                }
+            });
+            colunaAcoes.appendChild(botao);
+        }
+
+        linha.append(
+            criarCelula(mensagem.id, 'th'),
+            criarCelula(data),
+            criarCelula(mensagem.nome),
+            criarCelula(mensagem.email),
+            criarCelula(mensagem.texto),
+            criarCelula(mensagem.lida ? 'Lida' : 'Não lida'),
+            colunaAcoes
+        );
+
+        lista.appendChild(linha);
+    });
+}
+
+
+// IMPRESSÃO E EXPORTAÇÃO
+
+// ATENÇÃO: ajuste a chave/formato conforme o que o sessao.js salva.
+function obterAdministradorResponsavel() {
+    const sessao = lerDados('sessao', null);
+
+    return sessao?.nome ||
+        buscarClientePorId(sessao?.id)?.nome ||
+        'Não identificado';
+}
+
+function preencherEmissao() {
+    const agora = new Date();
+    const texto = `${agora.toLocaleDateString('pt-BR')} - ${agora.toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit'
+    })}`;
+    const admin = obterAdministradorResponsavel();
+
+    document.querySelectorAll('.emissao').forEach(elemento => {
+        elemento.textContent = texto;
+        elemento.dateTime = agora.toISOString();
+    });
+
+    document.querySelectorAll('.responsavel').forEach(elemento => {
+        elemento.textContent = admin;
+    });
+}
+
+function dataParaArquivo() {
+    return new Date().toISOString().slice(0, 10);
+}
+
+function exportarClientesCsv() {
+    const linhas = [['ID', 'Nome', 'E-mail', 'CPF', 'Acesso']];
+
+    clientesFiltrados.forEach(cliente => {
+        linhas.push([
+            cliente.id,
+            cliente.nome,
+            cliente.email,
+            cliente.cpf,
+            ehAdmin(cliente) ? 'Administrador' : (cliente.bloqueado ? 'Bloqueado' : 'Ativo')
+        ]);
+    });
+
+    baixarCsv(`clientes-${dataParaArquivo()}.csv`, linhas);
+}
+
+function exportarComprasCsv() {
+    const linhas = [['ID', 'Cliente', 'Produtos', 'Qtd.', 'Valor total', 'Data', 'Status']];
+
+    obterComprasFiltradas().forEach(pedido => {
+        const resumo = resumirPedido(pedido);
+
+        linhas.push([
+            pedido.id,
+            resumo.cliente,
+            resumo.produtos,
+            resumo.quantidade,
+            Number(pedido.total || 0).toFixed(2).replace('.', ','),
+            resumo.data,
+            pedido.status || 'Sem status'
+        ]);
+    });
+
+    baixarCsv(`compras-${dataParaArquivo()}.csv`, linhas);
+}
+
+document.getElementById('botao-imprimir').addEventListener('click', () => window.print());
+document.getElementById('exportar-clientes').addEventListener('click', exportarClientesCsv);
+document.getElementById('exportar-compras').addEventListener('click', exportarComprasCsv);
+
+// Antes de imprimir: data/hora atual e todos os clientes filtrados (sem paginação)
+window.addEventListener('beforeprint', function () {
+    imprimindo = true;
+    preencherEmissao();
+    atualizarTabelaClientes();
+});
+
+window.addEventListener('afterprint', function () {
+    imprimindo = false;
+    atualizarTabelaClientes();
+});
+
+
 // Inicialização
 carregarRelatorioClientes();
 carregarHistoricoCompras();
 atualizarIndicadores();
+preencherEmissao();
+carregarListaMensagens();
 
 window.addEventListener('resize', function () {
     desenharGraficoVendas(carregarPedidos().filter(

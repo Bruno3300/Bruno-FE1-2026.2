@@ -322,3 +322,55 @@ export function validarEbaixarEstoque(itens, produtos) {
         indisponiveis: []
     };
 }
+
+// MENSAGENS DE CONTATO
+
+export function carregarMensagens() {
+    return lerDados('mensagensContato', []);
+}
+
+function gerarIdMensagem(mensagens) {
+    let maiorNumero = 0;
+
+    mensagens.forEach(mensagem => {
+        const numero = Number(String(mensagem.id || '').replace('M', ''));
+
+        if (numero > maiorNumero) {
+            maiorNumero = numero;
+        }
+    });
+
+    return 'M' + String(maiorNumero + 1).padStart(3, '0');
+}
+
+export function salvarMensagem(dados) {
+    const mensagens = carregarMensagens();
+
+    const mensagem = {
+        id: gerarIdMensagem(mensagens),
+        nome: dados.nome,
+        email: dados.email,
+        texto: dados.texto,
+        dataHora: new Date().toISOString(),
+        lida: false
+    };
+
+    mensagens.push(mensagem);
+    salvarDados('mensagensContato', mensagens);
+
+    return mensagem;
+}
+
+export function marcarMensagemLida(id) {
+    const mensagens = carregarMensagens();
+    const mensagem = mensagens.find(item => item.id === id);
+
+    if (!mensagem) {
+        return false;
+    }
+
+    mensagem.lida = true;
+    salvarDados('mensagensContato', mensagens);
+
+    return true;
+}

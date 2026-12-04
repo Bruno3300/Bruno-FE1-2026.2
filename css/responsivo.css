@@ -125,6 +125,7 @@ textarea {
 
     #clientes,
     #compras,
+    #mensagens,
     #filtros {
         padding: 1rem;
     }
@@ -134,6 +135,7 @@ textarea {
     #pedidos,
     #clientes,
     #compras,
+    #mensagens,
     #filtros {
         box-shadow: 6px 6px 0 var(--cor-primaria);
         margin-top: 2rem;
